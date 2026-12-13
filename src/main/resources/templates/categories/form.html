@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+
+<head>
+    <title>Thông tin danh mục</title>
+</head>
+
+<body>
+
+<main class="container" layout:fragment="content">
+
+    <section class="page-header">
+        <div>
+            <span class="section-subtitle">QUẢN LÝ SẢN PHẨM</span>
+
+            <h1 th:text="${category.id == null
+                          ? 'Thêm danh mục mới'
+                          : 'Chỉnh sửa danh mục'}">
+                Thông tin danh mục
+            </h1>
+
+            <p>Quản lý nhóm linh kiện và thiết bị tại IOTSTAR SHOP.</p>
+        </div>
+
+        <a th:href="@{/categories}" class="btn secondary">
+            Quay lại
+        </a>
+    </section>
+
+    <div class="alert error"
+         th:if="${error}"
+         th:text="${error}">
+    </div>
+
+    <section class="admin-panel category-form-panel">
+
+        <form th:action="@{/categories/save}"
+              th:object="${category}"
+              method="post">
+
+            <input type="hidden" th:field="*{id}">
+
+            <div class="form-group">
+                <label for="name">Tên danh mục <span>*</span></label>
+
+                <input type="text"
+                       id="name"
+                       th:field="*{name}"
+                       placeholder="Ví dụ: Arduino, ESP32, Cảm biến..."
+                       maxlength="150"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Mô tả danh mục</label>
+
+                <textarea id="description"
+                          th:field="*{description}"
+                          rows="4"
+                          placeholder="Nhập mô tả cho danh mục...">
+                </textarea>
+            </div>
+
+            <div class="form-actions">
+
+                <button type="submit" class="btn primary">
+                    <span th:text="${category.id == null
+                                    ? 'Thêm danh mục'
+                                    : 'Lưu thay đổi'}">
+                        Lưu
+                    </span>
+                </button>
+
+                <a th:href="@{/categories}" class="btn secondary">
+                    Hủy
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</main>
+
+</body>
+</html>

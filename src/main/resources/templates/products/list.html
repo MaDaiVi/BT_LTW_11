@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+
+<head>
+    <title>Quản lý sản phẩm</title>
+</head>
+
+<body>
+
+	<main class="container" layout:fragment="content">
+
+		<!-- THÔNG BÁO -->
+		<div class="alert error" th:if="${errorMessage}"
+			th:text="${errorMessage}"></div>
+
+		<div class="alert success" th:if="${successMessage}"
+			th:text="${successMessage}"></div>
+
+		<!-- TIÊU ĐỀ -->
+		<div class="page-title">
+			<div>
+				<h1>Quản lý sản phẩm</h1>
+				<p>Danh sách sản phẩm trong hệ thống IOTSTAR SHOP.</p>
+			</div>
+
+			<div sec:authorize="hasRole('ADMIN')">
+				<a th:href="@{/products/create}" class="btn primary"> Thêm sản
+					phẩm </a>
+			</div>
+		</div>
+
+		<!-- TÌM KIẾM -->
+		<form method="get" th:action="@{/products}" class="product-search">
+
+			<input type="text" name="keyword" th:value="${keyword}"
+				placeholder="Nhập tên sản phẩm..."> <select name="size">
+				<option value="5" th:selected="${size == 5}">5 sản phẩm</option>
+				<option value="10" th:selected="${size == 10}">10 sản phẩm
+				</option>
+				<option value="20" th:selected="${size == 20}">20 sản phẩm
+				</option>
+			</select>
+
+			<button type="submit" class="btn primary">Tìm kiếm</button>
+
+			<a th:href="@{/products}" class="btn"> Làm mới </a>
+		</form>
+
+		<!-- BẢNG SẢN PHẨM -->
+		<div class="table-wrap">
+
+			<table>
+				<thead>
+					<tr>
+						<th>ID</th>
+						<th>Hình ảnh</th>
+						<th>Tên sản phẩm</th>
+						<th>Giá</th>
+						<th>Số lượng</th>
+						<th>Trạng thái</th>
+						<th>Thao tác</th>
+					</tr>
+				</thead>
+
+				<tbody>
+
+					<tr th:each="product : ${products.content}">
+
+						<td th:text="${product.id}"></td>
+
+						<!-- ẢNH CHÍNH -->
+						<td>
+						    <th:block th:if="${product.images != null and !product.images.isEmpty()}">
+						
+						        <th:block th:with="primaryImages=${product.images.?[primary == true]}">
+						
+						            <!-- Có ảnh chính -->
+						            <th:block th:if="${!#lists.isEmpty(primaryImages)}">
+						
+						                <img th:src="${#strings.startsWith(primaryImages[0].imageUrl, 'http')}
+						                        ? ${primaryImages[0].imageUrl}
+						                        : @{/uploads/products/{file}(file=${primaryImages[0].imageUrl})}"
+						                     class="thumb"
+						                     th:alt="${product.name}">
+						
+						            </th:block>
+						
+						            <!-- Không có ảnh chính: lấy ảnh đầu tiên -->
+						            <th:block th:if="${#lists.isEmpty(primaryImages)}">
+						
+						                <img th:src="${#strings.startsWith(product.images[0].imageUrl, 'http')}
+						                        ? ${product.images[0].imageUrl}
+						                        : @{/uploads/products/{file}(file=${product.images[0].imageUrl})}"
+						                     class="thumb"
+						                     th:alt="${product.name}">
+						
+						            </th:block>
+						
+						        </th:block>
+						
+						    </th:block>
+						
+						    <span th:if="${product.images == null or product.images.isEmpty()}">
+						        Chưa có ảnh
+						    </span>
+						</td>
+
+						<td th:text="${product.name}"></td>
+
+						<td
+							th:text="${#numbers.formatDecimal(
+                            product.price, 0, 'COMMA', 0, 'POINT'
+                        ) + ' ₫'}">
+						</td>
+
+						<td th:text="${product.quantity}"></td>
+
+						<!-- TRẠNG THÁI -->
+						<td><span th:if="${product.enabled}" class="stock-status">
+								Đang bán </span> <span th:unless="${product.enabled}" class="out-stock">
+								Ngừng bán </span></td>
+
+						<!-- THAO TÁC -->
+						<td class="actions">
+						
+						    <div sec:authorize="hasRole('ADMIN')">
+						
+						        <a th:href="@{/products/edit/{id}(id=${product.id})}"
+						           class="btn primary small">
+						            Chỉnh sửa
+						        </a>
+						
+						        <form th:action="@{/products/delete/{id}(id=${product.id})}"
+						              method="post"
+						              style="display: inline"
+						              onsubmit="return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn sản phẩm này không?')">
+						
+						            <input type="hidden"
+						                   th:name="${_csrf.parameterName}"
+						                   th:value="${_csrf.token}">
+						
+						            <button type="submit" class="btn danger small">
+						                Xóa vĩnh viễn
+						            </button>
+						
+						        </form>
+						
+						    </div>
+						
+						    <span sec:authorize="hasRole('USER')">
+						        Không có quyền
+						    </span>
+						
+						</td>
+					</tr>
+
+					<!-- KHÔNG CÓ SẢN PHẨM -->
+					<tr th:if="${products.totalElements == 0}">
+						<td colspan="7" style="text-align: center">Không tìm thấy sản
+							phẩm nào.</td>
+					</tr>
+
+				</tbody>
+			</table>
+
+		</div>
+
+		<!-- PHÂN TRANG -->
+		<div class="pagination" th:if="${products.totalPages > 1}">
+
+			<a th:if="${!products.first}"
+				th:href="@{/products(
+                   page=${products.number - 1},
+                   size=${size},
+                   keyword=${keyword}
+               )}"
+				class="btn"> Trước </a> <span
+				th:each="i : ${#numbers.sequence(
+                        0, products.totalPages - 1
+                    )}">
+
+				<a
+				th:href="@{/products(
+                       page=${i},
+                       size=${size},
+                       keyword=${keyword}
+                   )}"
+				th:text="${i + 1}"
+				th:class="${i == products.number
+                              ? 'btn primary small'
+                              : 'btn small'}">
+			</a>
+
+			</span> <a th:if="${!products.last}"
+				th:href="@{/products(
+                   page=${products.number + 1},
+                   size=${size},
+                   keyword=${keyword}
+               )}"
+				class="btn"> Sau </a>
+
+		</div>
+
+	</main>
+
+</body>
+</html>

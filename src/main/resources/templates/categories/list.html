@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <title>Quản lý danh mục</title>
+</head>
+
+<body>
+
+<main class="container" layout:fragment="content">
+
+    <section class="page-header">
+        <div>
+            <span class="section-subtitle">QUẢN LÝ SẢN PHẨM</span>
+            <h1>Danh mục sản phẩm</h1>
+            <p>Quản lý các nhóm linh kiện và thiết bị tại IOTSTAR SHOP.</p>
+        </div>
+
+		<div sec:authorize="hasRole('ADMIN')">
+		    <a th:href="@{/categories/create}" class="button">
+		        + Thêm danh mục
+		    </a>
+		</div>
+    </section>
+
+    <!-- THÔNG BÁO -->
+    <div class="alert success"
+         th:if="${success}"
+         th:text="${success}">
+    </div>
+
+    <div class="alert error"
+         th:if="${error}"
+         th:text="${error}">
+    </div>
+
+    <!-- TÌM KIẾM -->
+    <section class="admin-panel">
+
+        <form th:action="@{/categories}"
+              method="get"
+              class="search-form">
+
+            <input type="text"
+                   name="keyword"
+                   th:value="${keyword}"
+                   placeholder="Nhập tên danh mục cần tìm...">
+
+            <button type="submit" class="btn primary">
+                Tìm kiếm
+            </button>
+
+            <a th:href="@{/categories}" class="btn secondary">
+                Làm mới
+            </a>
+
+        </form>
+
+        <!-- BẢNG DANH MỤC -->
+        <div class="table-responsive">
+
+            
+		<table class="admin-table">
+		    <thead>
+		        <tr>
+		            <th>ID</th>
+		            <th>Tên danh mục</th>
+		            <th>Mô tả</th>
+		            <th sec:authorize="hasRole('ADMIN')">Thao tác</th>
+		        </tr>
+		    </thead>
+		
+		    <tbody>
+		        <tr th:each="category : ${categories.content}">
+		            <td th:text="${category.id}">1</td>
+		
+		            <td>
+		                <strong th:text="${category.name}">Tên danh mục</strong>
+		            </td>
+		
+		            <td th:text="${category.description != null and !#strings.isEmpty(category.description)
+		                ? category.description : 'Chưa có mô tả'}">
+		                Mô tả danh mục
+		            </td>
+		
+					<td sec:authorize="hasRole('ADMIN')">
+					    <div class="action-buttons">
+					        <a th:href="@{/categories/edit/{id}(id=${category.id})}"
+					           class="btn btn-warning">
+					            Sửa
+					        </a>
+					
+					        <form th:action="@{/categories/delete/{id}(id=${category.id})}"
+					              method="post"
+					              onsubmit="return confirm('Bạn có chắc chắn muốn xóa danh mục này?');">
+					            <button type="submit" class="btn btn-danger">
+					                Xóa
+					            </button>
+					        </form>
+					    </div>
+					</td>
+		        </tr>
+		
+		        <tr th:if="${categories.empty}">
+		            <td colspan="4" class="empty-table">
+		                Chưa có danh mục nào.
+		            </td>
+		        </tr>
+		    </tbody>
+		</table>
+
+
+        </div>
+
+        <!-- PHÂN TRANG -->
+        <div class="pagination"
+             th:if="${categories.totalPages > 1}">
+
+            <a th:if="${categories.hasPrevious()}"
+               th:href="@{/categories(page=${categories.number - 1},
+                                      keyword=${keyword})}">
+                Trước
+            </a>
+
+            <span th:each="i : ${#numbers.sequence(0, categories.totalPages - 1)}">
+
+                <a th:href="@{/categories(page=${i}, keyword=${keyword})}"
+                   th:text="${i + 1}"
+                   th:classappend="${i == categories.number} ? ' active' : ''">
+                </a>
+
+            </span>
+
+            <a th:if="${categories.hasNext()}"
+               th:href="@{/categories(page=${categories.number + 1},
+                                      keyword=${keyword})}">
+                Sau
+            </a>
+
+        </div>
+
+        <div class="table-footer"
+             th:if="${!categories.empty}">
+
+            Tổng số danh mục:
+            <strong th:text="${categories.totalElements}">0</strong>
+
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>

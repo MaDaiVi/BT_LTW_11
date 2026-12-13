@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+
+<head>
+    <title th:text="${mode == 'create' ? 'Thêm User' : 'Chỉnh sửa User'}">
+        Quản lý User
+    </title>
+</head>
+
+<body>
+
+<main class="container" layout:fragment="content">
+
+    <!-- HEADER -->
+    <section class="page-header">
+        <div>
+            <span class="section-subtitle">QUẢN LÝ HỆ THỐNG</span>
+
+            <h1 th:text="${mode == 'create' ? 'Thêm User mới' : 'Chỉnh sửa User'}">
+                Quản lý User
+            </h1>
+
+            <p th:text="${mode == 'create'
+                ? 'Tạo tài khoản mới và thiết lập quyền truy cập hệ thống.'
+                : 'Cập nhật thông tin và quyền truy cập của người dùng.'}">
+            </p>
+        </div>
+    </section>
+
+    <!-- FORM -->
+    <section class="admin-panel user-form-panel">
+
+        <div class="user-form-heading">
+            <h2 th:text="${mode == 'create' ? 'Thông tin tài khoản' : 'Cập nhật tài khoản'}">
+                Thông tin tài khoản
+            </h2>
+
+            <p>Vui lòng nhập đầy đủ các thông tin bên dưới.</p>
+        </div>
+
+        <form th:object="${userDTO}"
+              method="post"
+              th:action="${mode == 'create'}
+                  ? @{/users/create}
+                  : @{/users/edit/{id}(id=${userDTO.id})}">
+
+            <!-- GLOBAL ERRORS -->
+            <div th:if="${#fields.hasGlobalErrors()}"
+                 class="alert error">
+
+                <p th:each="error : ${#fields.globalErrors()}"
+                   th:text="${error}">
+                </p>
+            </div>
+
+            <div class="form-group">
+                <label for="username">Username <span>*</span></label>
+
+                <input type="text"
+                       id="username"
+                       th:field="*{username}"
+                       placeholder="Nhập username"
+                       required>
+
+                <small class="error-text"
+                       th:errors="*{username}">
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email <span>*</span></label>
+
+                <input type="email"
+                       id="email"
+                       th:field="*{email}"
+                       placeholder="example@gmail.com"
+                       required>
+
+                <small class="error-text"
+                       th:errors="*{email}">
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="fullName">Họ và tên <span>*</span></label>
+
+                <input type="text"
+                       id="fullName"
+                       th:field="*{fullName}"
+                       placeholder="Nhập họ và tên"
+                       required>
+
+                <small class="error-text"
+                       th:errors="*{fullName}">
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="roleName">Vai trò</label>
+
+                <select id="roleName"
+                        th:field="*{roleName}">
+                    <option value="USER">USER</option>
+                    <option value="ADMIN">ADMIN</option>
+                </select>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox"
+                           th:field="*{enabled}">
+                    <span>Kích hoạt tài khoản</span>
+                </label>
+            </div>
+
+            <!-- DEFAULT PASSWORD -->
+            <div th:if="${mode == 'create'}"
+                 class="user-password-note">
+                <span>ⓘ</span>
+                Mật khẩu mặc định của User được Admin tạo là:
+                <strong>123456</strong>.
+            </div>
+
+            <!-- ACTIONS -->
+            <div class="form-actions">
+
+                <button type="submit" class="btn primary">
+                    <span th:text="${mode == 'create' ? 'Tạo User' : 'Lưu thay đổi'}">
+                        Lưu thông tin
+                    </span>
+                </button>
+
+                <a th:href="@{/users}" class="btn secondary">
+                    Quay lại
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</main>
+
+</body>
+</html>

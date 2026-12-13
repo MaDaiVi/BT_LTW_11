@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+
+<head>
+    <title>Thêm sản phẩm</title>
+</head>
+
+<body>
+
+<main class="container narrow" layout:fragment="content">
+
+    <div class="page-title">
+        <h1>Thêm sản phẩm mới</h1>
+
+        <a th:href="@{/products}" class="btn secondary">
+            Quay lại
+        </a>
+    </div>
+
+    <section class="panel">
+
+        <div class="alert error"
+             th:if="${errorMessage}"
+             th:text="${errorMessage}">
+        </div>
+
+        <form th:action="@{/products/create}"
+              th:object="${product}"
+              method="post"
+              enctype="multipart/form-data">
+
+            <div class="form-grid">
+
+                <!-- TÊN SẢN PHẨM -->
+                <label for="name">Tên sản phẩm</label>
+
+                <input id="name"
+                       type="text"
+                       th:field="*{name}"
+                       maxlength="200"
+                       placeholder="Ví dụ: Arduino Uno R3"
+                       required>
+
+                <!-- DANH MỤC -->
+                <label for="categoryId">Danh mục</label>
+
+                <select id="categoryId"
+                        th:field="*{categoryId}"
+                        required>
+
+                    <option value="">-- Chọn danh mục --</option>
+
+                    <option th:each="category : ${categories}"
+                            th:value="${category.id}"
+                            th:text="${category.name}">
+                    </option>
+
+                </select>
+
+                <!-- MÔ TẢ -->
+                <label for="description">Mô tả</label>
+
+                <textarea id="description"
+                          th:field="*{description}"
+                          rows="4"
+                          placeholder="Nhập mô tả sản phẩm">
+                </textarea>
+
+                <!-- GIÁ BÁN -->
+                <label for="price">Giá bán (VNĐ)</label>
+
+                <input id="price"
+                       type="number"
+                       th:field="*{price}"
+                       min="0"
+                       step="1000"
+                       placeholder="150000"
+                       required>
+
+                <!-- SỐ LƯỢNG -->
+                <label for="quantity">Số lượng</label>
+
+                <input id="quantity"
+                       type="number"
+                       th:field="*{quantity}"
+                       min="0"
+                       placeholder="30"
+                       required>
+
+                <!-- TRẠNG THÁI -->
+                <label for="enabled">Trạng thái</label>
+
+                <div>
+                    <input id="enabled"
+                           type="checkbox"
+                           th:field="*{enabled}">
+
+                    <label for="enabled">Đang kinh doanh</label>
+                </div>
+
+                <!-- HÌNH ẢNH -->
+                <div class="mb-3" style="grid-column: 1 / -1;">
+
+                    <label for="imageFiles"
+                           class="form-label fw-bold">
+                        Thêm hình ảnh sản phẩm
+                    </label>
+
+                    <input id="imageFiles"
+                           type="file"
+                           class="form-control"
+                           th:field="*{imageFiles}"
+                           multiple
+                           accept="image/*">
+
+                </div>
+
+                <div></div>
+
+                <!-- NÚT -->
+                <div class="form-actions">
+
+                    <button type="submit" class="btn primary">
+                        Lưu sản phẩm
+                    </button>
+
+                    <a th:href="@{/products}"
+                       class="btn secondary">
+                        Hủy
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</main>
+
+</body>
+</html>

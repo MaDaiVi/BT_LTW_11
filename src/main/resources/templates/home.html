@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+
+<head>
+    <title>Trang chủ</title>
+</head>
+
+<body>
+
+<main layout:fragment="content">
+
+        <!-- HERO BANNER -->
+        <section class="hero">
+            <div class="hero-content">
+                <span class="hero-label">IOTSTAR SHOP</span>
+
+                <h1>
+                    Thế giới linh kiện điện tử
+                    <span>trong tầm tay bạn</span>
+                </h1>
+
+                <p>
+                    Khám phá các linh kiện điện tử, bo mạch,
+                    cảm biến và thiết bị IoT phục vụ học tập,
+                    nghiên cứu và sáng tạo.
+                </p>
+
+                <a href="#categories" class="btn primary">
+                    Khám phá ngay
+                </a>
+            </div>
+
+            <div class="hero-visual">
+                <div class="hero-icon">⚡</div>
+                <div class="hero-caption">
+                    <strong>CREATE YOUR IDEAS</strong>
+                    <span>Build · Learn · Innovate</span>
+                </div>
+            </div>
+        </section>
+
+        
+		<!-- CATEGORY -->
+		<section class="home-section container" id="categories">
+		
+		    <div class="section-heading">
+		        <div>
+		            <span class="section-subtitle">DANH MỤC</span>
+		            <h2>Khám phá linh kiện</h2>
+		            <p>Lựa chọn nhóm linh kiện phù hợp với dự án của bạn.</p>
+		        </div>
+		    </div>
+		
+		    <div class="category-grid">
+		
+		        <!-- XEM TẤT CẢ -->
+		        <a th:href="@{/}"
+		           class="category-card"
+		           th:classappend="${selectedCategoryId == null} ? ' active' : ''">
+		
+		            <div class="category-icon">🛍️</div>
+		
+		            <h3>Tất cả sản phẩm</h3>
+		
+		            <p>Khám phá toàn bộ sản phẩm tại cửa hàng.</p>
+		
+		        </a>
+		
+		        <!-- DANH SÁCH DANH MỤC -->
+		        <a th:each="category : ${categories}"
+		           th:href="@{/(categoryId=${category.id})}"
+		           class="category-card"
+		           th:classappend="${selectedCategoryId != null
+		                            and selectedCategoryId == category.id}
+		                            ? ' active' : ''">
+		
+		            <div class="category-icon">📦</div>
+		
+		            <h3 th:text="${category.name}">
+		                Tên danh mục
+		            </h3>
+		
+		            <p th:text="${category.description != null
+		                         and !#strings.isEmpty(category.description)
+		                         ? category.description
+		                         : 'Khám phá các sản phẩm thuộc danh mục này.'}">
+		                Mô tả danh mục
+		            </p>
+		
+		        </a>
+		
+		    </div>
+		
+		</section>
+
+        
+        
+		<!-- FEATURED PRODUCTS -->
+		<section class="home-section container">
+		
+		    <div class="section-heading">
+		        <div>
+		            <span class="section-subtitle">SẢN PHẨM</span>
+					<h2 th:text="${selectedCategory != null
+					              ? 'Sản phẩm thuộc danh mục ' + selectedCategory.name
+					              : 'Sản phẩm mới nhất'}">
+					    Sản phẩm mới nhất
+					</h2>
+					
+					<p th:text="${selectedCategory != null
+					             ? 'Các sản phẩm hiện có trong danh mục này.'
+					             : 'Khám phá những linh kiện điện tử mới nhất tại IOTSTAR SHOP.'}">
+					    Khám phá sản phẩm tại IOTSTAR SHOP.
+					</p>
+		        </div>
+		    </div>
+		
+		    <div class="product-grid" th:if="${not #lists.isEmpty(products)}">
+		
+		        <article class="product-card" th:each="product : ${products}">
+		
+				<div class="product-image">
+
+				    <th:block th:if="${product.images != null and !product.images.isEmpty()}">
+				
+				        <th:block th:with="primaryImages=${product.images.?[primary == true]}">
+				
+				            <!-- Trường hợp có ảnh chính -->
+				            <th:block th:if="${!#lists.isEmpty(primaryImages)}">
+				
+				                <img th:src="${#strings.startsWith(primaryImages[0].imageUrl, 'http')}
+				                        ? ${primaryImages[0].imageUrl}
+				                        : @{/uploads/products/{file}(file=${primaryImages[0].imageUrl})}"
+				                     th:alt="${product.name}">
+				
+				            </th:block>
+				
+				            <!-- Trường hợp không có ảnh chính -->
+				            <th:block th:if="${#lists.isEmpty(primaryImages)}">
+				
+				                <img th:src="${#strings.startsWith(product.images[0].imageUrl, 'http')}
+				                        ? ${product.images[0].imageUrl}
+				                        : @{/uploads/products/{file}(file=${product.images[0].imageUrl})}"
+				                     th:alt="${product.name}">
+				
+				            </th:block>
+				
+				        </th:block>
+				
+				    </th:block>
+				
+				    <!-- Sản phẩm chưa có ảnh -->
+				    <div class="no-image"
+				         th:if="${product.images == null or product.images.isEmpty()}">
+				
+				        <span>⚡</span>
+				        <small>Chưa có hình ảnh</small>
+				
+				    </div>
+				
+				</div>
+		
+		            <div class="product-info">
+		
+		                <h3 th:text="${product.name}">
+		                    Tên sản phẩm
+		                </h3>
+		
+		                <p class="product-description"
+		                   th:text="${product.description != null
+		                       ? product.description : 'Chưa có mô tả sản phẩm.'}">
+		                    Mô tả sản phẩm
+		                </p>
+		
+		                <div class="product-bottom">
+		
+		                    <strong class="product-price"
+		                            th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT')} + ' ₫'">
+		                        100.000 ₫
+		                    </strong>
+		
+		                    <span class="stock-status"
+		                          th:if="${product.quantity > 0}">
+		                        Còn hàng
+		                    </span>
+		
+		                    <span class="out-stock"
+		                          th:unless="${product.quantity > 0}">
+		                        Hết hàng
+		                    </span>
+		
+		                </div>
+		
+		            </div>
+		
+		        </article>
+		
+		    </div>
+		
+		    <div class="empty-products"
+		         th:if="${#lists.isEmpty(products)}">
+		
+		        <div>📦</div>
+		        <h3>Chưa có sản phẩm nào</h3>
+		        <p>Sản phẩm sẽ được cập nhật trong thời gian tới.</p>
+		
+		    </div>
+		
+		</section>
+        
+        <!-- INTRODUCTION -->
+        <section class="home-section container">
+
+            <div class="intro-panel">
+                <div>
+                    <span class="section-subtitle">IOTSTAR SHOP</span>
+                    <h2>Khơi nguồn sáng tạo công nghệ</h2>
+                    <p>
+                        Từ những dự án Arduino cơ bản đến các hệ thống
+                        IoT phức tạp, IOTSTAR SHOP hướng đến việc cung cấp
+                        không gian để bạn khám phá và phát triển ý tưởng
+                        công nghệ của mình.
+                    </p>
+                </div>
+
+                <div class="intro-symbol">⌘</div>
+            </div>
+
+        </section>
+
+    </main>
+</body>
+</html>

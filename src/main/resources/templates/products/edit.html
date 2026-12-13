@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+
+<head>
+    <title>Chỉnh sửa sản phẩm</title>
+</head>
+
+<body>
+
+<main class="container narrow" layout:fragment="content">
+
+    <div class="page-title">
+        <h1>Chỉnh sửa sản phẩm</h1>
+        <a th:href="@{/products}" class="btn secondary">
+            Quay lại
+        </a>
+    </div>
+
+    <section class="panel">
+
+        <div class="alert error"
+             th:if="${errorMessage}"
+             th:text="${errorMessage}">
+        </div>
+
+        <form th:action="@{/products/edit/{id}(id=${product.id})}"
+              th:object="${product}"
+              method="post"
+              enctype="multipart/form-data">
+
+            <div class="form-grid">
+
+                <!-- TÊN SẢN PHẨM -->
+                <label for="name">Tên sản phẩm</label>
+                <input id="name"
+                       type="text"
+                       th:field="*{name}"
+                       maxlength="200"
+                       required>
+
+                <!-- DANH MỤC -->
+                <label for="categoryId">Danh mục</label>
+                <select id="categoryId"
+                        th:field="*{categoryId}"
+                        required>
+
+                    <option value="">-- Chọn danh mục --</option>
+
+                    <option th:each="category : ${categories}"
+                            th:value="${category.id}"
+                            th:text="${category.name}">
+                    </option>
+
+                </select>
+
+                <!-- MÔ TẢ -->
+                <label for="description">Mô tả</label>
+                <textarea id="description"
+                          th:field="*{description}"
+                          rows="4">
+                </textarea>
+
+                <!-- HÌNH ẢNH HIỆN TẠI -->
+                <div class="image-section"
+                     style="grid-column: 1 / -1;"
+                     th:if="${product.images != null and !product.images.isEmpty()}">
+
+                    <label class="form-label fw-bold">
+                        Hình ảnh hiện tại
+                    </label>
+
+                    <div class="d-flex gap-3 flex-wrap">
+
+                        <div th:each="image : ${product.images}"
+                             class="card"
+                             style="width: 180px;">
+
+                            <!-- Hỗ trợ cả ảnh Cloudinary và ảnh local cũ -->
+                            <img th:src="${#strings.startsWith(image.imageUrl, 'http')}
+                                    ? ${image.imageUrl}
+                                    : @{/uploads/products/{file}(file=${image.imageUrl})}"
+                                 th:alt="${product.name}"
+                                 style="width: 100%; height: 150px; object-fit: cover;"
+                                 onerror="this.onerror=null; this.src='/images/no-image.png';">
+
+                            <div class="card-body text-center p-2">
+
+                                <div th:if="${image.primary}"
+                                     class="mb-2">
+
+                                    <span class="badge bg-success">
+                                        ★ Ảnh chính
+                                    </span>
+
+                                </div>
+
+                                <button type="button"
+                                        class="btn btn-danger btn-sm w-100"
+                                        th:data-url="@{/products/image/delete/{imageId}(imageId=${image.id})}"
+                                        onclick="deleteImage(this)">
+
+                                    Xóa ảnh
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- UPLOAD HÌNH ẢNH MỚI -->
+                <div class="image-upload"
+                     style="grid-column: 1 / -1;">
+
+                    <label class="form-label fw-bold"
+                           for="imageFiles">
+
+                        Thêm hình ảnh mới
+
+                    </label>
+
+                    <input id="imageFiles"
+                           type="file"
+                           class="form-control"
+                           th:field="*{imageFiles}"
+                           multiple
+                           accept="image/*">
+
+                    <div class="form-text">
+                        Có thể chọn nhiều hình ảnh.
+                    </div>
+
+                </div>
+
+                <!-- GIÁ BÁN -->
+                <label for="price">Giá bán (VNĐ)</label>
+
+                <input id="price"
+                       type="number"
+                       th:field="*{price}"
+                       min="0"
+                       step="1000"
+                       required>
+
+                <!-- SỐ LƯỢNG -->
+                <label for="quantity">Số lượng</label>
+
+                <input id="quantity"
+                       type="number"
+                       th:field="*{quantity}"
+                       min="0"
+                       required>
+
+                <!-- TRẠNG THÁI -->
+                <label for="enabled">Trạng thái</label>
+
+                <div>
+                    <input id="enabled"
+                           type="checkbox"
+                           th:field="*{enabled}">
+
+                    <label for="enabled">
+                        Đang kinh doanh
+                    </label>
+                </div>
+
+                <!-- NÚT CHỨC NĂNG -->
+                <div></div>
+
+                <div class="form-actions">
+
+                    <button type="submit" class="btn primary">
+                        Cập nhật
+                    </button>
+
+                    <a th:href="@{/products}"
+                       class="btn secondary">
+                        Hủy
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <script>
+
+        function deleteImage(button) {
+
+            if (!confirm("Bạn có chắc muốn xóa hình ảnh này?")) {
+                return;
+            }
+
+            const url = button.getAttribute("data-url");
+
+            const csrfToken = document.querySelector(
+                'input[name="_csrf"]'
+            )?.value;
+
+            const headers = {
+                "X-Requested-With": "XMLHttpRequest"
+            };
+
+            if (csrfToken) {
+                headers["X-CSRF-TOKEN"] = csrfToken;
+            }
+
+            button.disabled = true;
+            button.textContent = "Đang xóa...";
+
+            fetch(url, {
+                method: "POST",
+                headers: headers,
+                credentials: "same-origin"
+            })
+
+            .then(response => {
+
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    throw new Error("HTTP " + response.status);
+                }
+
+            })
+
+            .catch(error => {
+
+                console.error("Lỗi xóa ảnh:", error);
+
+                alert("Không thể xóa hình ảnh. Vui lòng thử lại.");
+
+                button.disabled = false;
+                button.textContent = "Xóa ảnh";
+
+            });
+
+        }
+
+    </script>
+
+</main>
+
+</body>
+</html>

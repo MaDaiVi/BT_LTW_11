@@ -232,6 +232,6 @@ Các luồng chính đã hoạt động:
 
 **Kết luận:** Chức năng Live Chat hỗ trợ khách hàng đã hoạt động đúng theo các luồng kiểm thử chính trong môi trường phát triển local.
 
-## 8. Repository
+## 7. Repository
 
 GitHub: https://github.com/MaDaiVi/BT_LTW_11.git

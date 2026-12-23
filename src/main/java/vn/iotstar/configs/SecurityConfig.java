@@ -97,6 +97,10 @@ public class SecurityConfig {
 								"/reset-password", "/register/resend-otp", "/css/**", "/js/**", "/images/**",
 								"/uploads/**", "/error", "/access-denied")
 						.permitAll()
+						
+						.requestMatchers("/chat/**").authenticated()
+
+						.requestMatchers("/ws").authenticated()
 
 						.requestMatchers("/users/**", "/dashboard").hasRole("ADMIN")
 

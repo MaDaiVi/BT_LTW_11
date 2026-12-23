@@ -27,6 +27,13 @@
            sec:authorize="hasRole('ADMIN')">
             Quản lý User
         </a>
+        
+        <!-- Chỉ ADMIN mới thấy -->
+    	<a th:href="@{/admin/chat}"
+       		class="nav-link"
+       		sec:authorize="hasRole('ADMIN')">
+        	Quản lý Chat
+    	</a>
     </nav>
 
     <!-- ACCOUNT: AUTHENTICATED -->

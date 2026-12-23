@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="chatWidget">
+
+    <!-- CSRF token của Spring Security -->
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <!-- Nút mở hộp chat -->
+    <button id="chat-toggle" class="chat-toggle" type="button">
+        <span>💬</span>
+    </button>
+
+    <!-- Hộp chat -->
+    <div id="chat-box" class="chat-box">
+
+        <div class="chat-header">
+            <div>
+                <strong>Hỗ trợ khách hàng</strong>
+                <div id="chat-status">Đang chuẩn bị kết nối...</div>
+            </div>
+
+            <button id="chat-close" type="button">×</button>
+        </div>
+
+        <div id="chat-messages" class="chat-messages">
+            <div class="chat-empty">
+                Xin chào! Bạn cần chúng tôi hỗ trợ vấn đề gì?
+            </div>
+        </div>
+
+        <form id="chat-form" class="chat-form">
+            <input
+                id="chat-input"
+                type="text"
+                placeholder="Nhập tin nhắn..."
+                maxlength="2000"
+                autocomplete="off"
+                required
+            >
+
+            <button id="chat-send" type="submit">Gửi</button>
+        </form>
+
+    </div>
+
+    <style>
+        .chat-toggle {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            width: 58px;
+            height: 58px;
+            border: none;
+            border-radius: 50%;
+            background: #2563eb;
+            color: white;
+            font-size: 25px;
+            cursor: pointer;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0,0,0,.2);
+        }
+
+        .chat-box {
+            display: none;
+            position: fixed;
+            right: 25px;
+            bottom: 95px;
+            width: 350px;
+            height: 460px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.2);
+            z-index: 9999;
+            overflow: hidden;
+            flex-direction: column;
+            font-family: Arial, sans-serif;
+        }
+
+        .chat-box.active {
+            display: flex;
+        }
+
+        .chat-header {
+            background: #2563eb;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #chat-status {
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        #chat-close {
+            border: none;
+            background: transparent;
+            color: white;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+
+        .chat-empty {
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 20px;
+        }
+
+        .chat-message {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-message.mine {
+            align-items: flex-end;
+        }
+
+        .chat-message.theirs {
+            align-items: flex-start;
+        }
+
+        .chat-bubble {
+            max-width: 80%;
+            padding: 9px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .mine .chat-bubble {
+            background: #2563eb;
+            color: white;
+        }
+
+        .theirs .chat-bubble {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .chat-time {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .chat-form {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #e2e8f0;
+            gap: 8px;
+        }
+
+        .chat-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .chat-form button {
+            padding: 0 15px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .chat-form button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 480px) {
+            .chat-box {
+                right: 10px;
+                bottom: 85px;
+                width: calc(100% - 20px);
+                height: 70vh;
+            }
+
+            .chat-toggle {
+                right: 15px;
+                bottom: 15px;
+            }
+        }
+    </style>
+
+    <!-- Thư viện STOMP.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+
+    <script>
+        (() => {
+            const toggleButton = document.getElementById("chat-toggle");
+            const closeButton = document.getElementById("chat-close");
+            const chatBox = document.getElementById("chat-box");
+            const chatForm = document.getElementById("chat-form");
+            const chatInput = document.getElementById("chat-input");
+            const chatMessages = document.getElementById("chat-messages");
+            const chatStatus = document.getElementById("chat-status");
+            const sendButton = document.getElementById("chat-send");
+
+            const csrfToken = document.querySelector(
+                'meta[name="_csrf"]'
+            )?.content;
+
+            const csrfHeader = document.querySelector(
+                'meta[name="_csrf_header"]'
+            )?.content;
+
+            let conversationId = null;
+            let currentUserId = null;
+            let stompClient = null;
+            let connecting = false;
+
+            const renderedMessageIds = new Set();
+
+            function setStatus(message) {
+                chatStatus.textContent = message;
+            }
+
+            function renderMessage(message) {
+                if (renderedMessageIds.has(message.id)) {
+                    return;
+                }
+
+                renderedMessageIds.add(message.id);
+
+                const emptyMessage =
+                    chatMessages.querySelector(".chat-empty");
+
+                if (emptyMessage) {
+                    emptyMessage.remove();
+                }
+
+                const isMine = message.senderId === currentUserId;
+
+                const wrapper = document.createElement("div");
+                wrapper.className =
+                    "chat-message " + (isMine ? "mine" : "theirs");
+
+                const bubble = document.createElement("div");
+                bubble.className = "chat-bubble";
+                bubble.textContent = message.content;
+
+                const time = document.createElement("div");
+                time.className = "chat-time";
+                time.textContent = new Date(message.createdAt)
+                    .toLocaleTimeString("vi-VN", {
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    });
+
+                wrapper.appendChild(bubble);
+                wrapper.appendChild(time);
+                chatMessages.appendChild(wrapper);
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            async function createConversation() {
+                const headers = {};
+
+                if (csrfToken && csrfHeader) {
+                    headers[csrfHeader] = csrfToken;
+                }
+
+                const response = await fetch("/chat/conversations", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers
+                });
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Không thể tạo cuộc hội thoại. HTTP " +
+                        response.status
+                    );
+                }
+
+                return await response.json();
+            }
+
+            async function loadMessages() {
+                const response = await fetch(
+                    `/chat/conversations/${conversationId}/messages`,
+                    {
+                        credentials: "same-origin"
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Không thể tải lịch sử tin nhắn");
+                }
+
+                const messages = await response.json();
+
+                messages.forEach(renderMessage);
+            }
+
+            function connectWebSocket() {
+                if (connecting || stompClient?.connected) {
+                    return;
+                }
+
+                if (!window.StompJs) {
+                    setStatus("Không tải được thư viện chat");
+                    return;
+                }
+
+                connecting = true;
+
+                const protocol =
+                    location.protocol === "https:" ? "wss:" : "ws:";
+
+                const brokerURL =
+                    `${protocol}//${location.host}/ws`;
+
+                stompClient = new StompJs.Client({
+                    brokerURL,
+                    reconnectDelay: 5000,
+
+                    onConnect: async () => {
+                        connecting = false;
+                        setStatus("Đã kết nối");
+
+                        stompClient.subscribe(
+                            `/user/queue/conversations/${conversationId}`,
+                            frame => {
+                                const message = JSON.parse(frame.body);
+                                renderMessage(message);
+                            }
+                        );
+
+                        try {
+                            await loadMessages();
+                        } catch (error) {
+                            console.error(error);
+                            setStatus("Không tải được lịch sử chat");
+                        }
+                    },
+
+                    onWebSocketClose: () => {
+                        connecting = false;
+                        setStatus("Mất kết nối, đang thử kết nối lại...");
+                    },
+
+                    onStompError: frame => {
+                        connecting = false;
+                        console.error("STOMP error:", frame.headers);
+                        setStatus("Có lỗi khi kết nối chat");
+                    }
+                });
+
+                stompClient.activate();
+            }
+
+            async function openChat() {
+                chatBox.classList.add("active");
+
+                if (conversationId !== null) {
+                    connectWebSocket();
+                    return;
+                }
+
+                try {
+                    setStatus("Đang mở cuộc hội thoại...");
+                    await loadCurrentUser();
+
+                    conversationId = await createConversation();
+
+                    connectWebSocket();
+
+                } catch (error) {
+                    console.error(error);
+                    setStatus(error.message);
+                }
+            }
+            
+            async function loadCurrentUser() {
+                const response = await fetch("/chat/me", {
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Không lấy được thông tin người dùng");
+                }
+
+                currentUserId = await response.json();
+            }
+
+            toggleButton.addEventListener("click", openChat);
+
+            closeButton.addEventListener("click", () => {
+                chatBox.classList.remove("active");
+            });
+
+            chatForm.addEventListener("submit", event => {
+                event.preventDefault();
+
+                const content = chatInput.value.trim();
+
+                if (!content || !conversationId) {
+                    return;
+                }
+
+                if (!stompClient?.connected) {
+                    setStatus("Đang kết nối, vui lòng thử lại");
+                    return;
+                }
+
+                sendButton.disabled = true;
+
+                try {
+                    stompClient.publish({
+                        destination: "/app/chat.send",
+                        body: JSON.stringify({
+                            conversationId,
+                            content
+                        })
+                    });
+
+                    chatInput.value = "";
+                } catch (error) {
+                    console.error(error);
+                    setStatus("Không gửi được tin nhắn");
+                } finally {
+                    sendButton.disabled = false;
+                }
+            });
+
+        })();
+    </script>
+
+</div>
+
+</body>
+</html>

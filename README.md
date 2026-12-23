@@ -8,7 +8,12 @@
 <img width="1917" height="912" alt="image" src="https://github.com/user-attachments/assets/55d87647-3cb1-4f84-866f-ac96b33eb7c7" />
 <img width="1917" height="917" alt="image" src="https://github.com/user-attachments/assets/20f87a3d-a09d-47b9-b621-2b3bcf39d772" />
 
+tài khoản kiểm thử là:
+User: user01 và 123456
+User: mdviz và 123456
+Admin: user1 và 123456789
 
+### Lưu ý khi test: nên bật một tab ẩn danh để đăng nhập vào tài khoản còn lại để test chức năng cho cả hai bên cùng một lúc 
 
 ### 2. Cụ thể chức năng Live Chat hỗ trợ khách hàng cho 2 vai trò như sau:
 Đây là chức năng được triển khai nhằm giúp khách hàng liên hệ trực tiếp với Admin ngay trên website.
